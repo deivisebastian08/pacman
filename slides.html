@@ -1,0 +1,510 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Pac‑Man en Pygame — Diapositivas</title>
+  <style>
+    :root{
+      --bg:#0b1020; --fg:#e7eef7; --muted:#9fb3c8; --primary:#ffd60a; --accent:#00d4ff; --good:#2ecc71; --bad:#ff5c5c;
+    }
+    *{box-sizing:border-box}
+    html,body{height:100%;}
+    body{margin:0; font-family: system-ui,-apple-system,Segoe UI,Roboto,Ubuntu,Cantarell,Noto Sans,sans-serif; background:var(--bg); color:var(--fg);}
+    .deck{position:relative; height:100dvh; width:100%; overflow:hidden;}
+    .slide{position:absolute; inset:0; padding:64px 48px 96px; display:none;}
+    .slide.active{display:block;}
+    .title{font-size:48px; font-weight:800; line-height:1.1; margin:0 0 12px; color:var(--primary)}
+    .subtitle{font-size:20px; color:var(--muted); margin:0 0 24px}
+    .content{font-size:20px; line-height:1.6}
+    .content ul{margin:12px 0 0 20px}
+    .tag{display:inline-block; padding:6px 10px; border-radius:10px; background:rgba(255,214,10,.15); color:var(--primary); margin-right:8px; font-weight:600}
+    .grid{display:grid; gap:16px}
+    .two{grid-template-columns:repeat(2,minmax(0,1fr))}
+    .card{background:rgba(255,255,255,0.06); border:1px solid rgba(255,255,255,0.08); border-radius:16px; padding:16px}
+    .kbd{display:inline-block; padding:2px 8px; border:1px solid rgba(255,255,255,.2); border-bottom-width:3px; border-radius:6px; margin:0 4px; font-weight:700}
+    .footer{position:absolute; left:0; right:0; bottom:0; padding:12px 20px; display:flex; align-items:center; justify-content:space-between; border-top:1px solid rgba(255,255,255,.1); background:linear-gradient(180deg, rgba(0,0,0,0), rgba(0,0,0,.25));}
+    .progress{height:6px; background:rgba(255,255,255,.1); border-radius:999px; overflow:hidden;}
+    .bar{height:100%; width:0; background:linear-gradient(90deg, var(--accent), var(--primary));}
+    .nav{display:flex; gap:8px}
+    .btn{background:rgba(255,255,255,.08); color:var(--fg); border:1px solid rgba(255,255,255,.15); padding:10px 14px; border-radius:10px; font-weight:700; cursor:pointer}
+    .btn:hover{background:rgba(255,255,255,.14)}
+    .muted{color:var(--muted)}
+    .ok{color:var(--good); font-weight:700}
+    .warn{color:var(--bad); font-weight:700}
+    @media (max-width: 900px){ .two{grid-template-columns:1fr} .title{font-size:36px} .content{font-size:18px} }
+    /* Media helpers */
+    .media-grid{display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:16px}
+    .img-card{background:rgba(255,255,255,0.06); border:1px solid rgba(255,255,255,0.08); border-radius:16px; padding:12px; display:flex; align-items:center; justify-content:center}
+    .img-card img{max-width:100%; max-height:360px; height:auto; object-fit:contain; display:block}
+    @media (max-width: 1100px){ .media-grid{grid-template-columns:repeat(2,minmax(0,1fr))} }
+    @media (max-width: 700px){ .media-grid{grid-template-columns:1fr} }
+  </style>
+  <!-- External resources for code highlighting and diagrams -->
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/styles/atom-one-dark.min.css" integrity="sha512-3hPqO3C2b2ybT6t5qf1zQ7cT1TQyq4c9y3q0M1X4mQn1mXc9y7Qm3T8p0mGQ5a3lqTtG3a6kZl6V9c4m1q2pVg==" crossorigin="anonymous" referrerpolicy="no-referrer" />
+  <script src="https://cdn.jsdelivr.net/npm/mermaid@10/dist/mermaid.min.js"></script>
+</head>
+<body>
+  <div class="deck" id="deck">
+    <section class="slide active" data-title="Inicio">
+      <h1 class="title">🟡 Pac‑Man en Pygame</h1>
+      <p class="subtitle">Juego arcade con movimiento en grilla, IA básica de fantasmas, power‑ups, fruta bonus, HUD y récord persistente.</p>
+      <div class="content">
+        <span class="tag">Python 3.10+</span>
+        <span class="tag">Pygame</span>
+        <span class="tag">Windows 10/11</span>
+        <p class="muted">Repositorio: carpeta `pacman-game/` — Ejecutable: `pacman.py`</p>
+      </div>
+    </section>
+
+    <section class="slide" data-title="Resumen del proyecto">
+      <h2 class="title">Resumen del proyecto</h2>
+      <div class="content grid two">
+        <div class="card">
+          <h3>Objetivo</h3>
+          <ul>
+            <li>Recrear la experiencia Pac‑Man con Pygame.</li>
+            <li>Énfasis en control preciso alineado a grilla.</li>
+            <li>IA de fantasmas con modos globales chase/scatter.</li>
+          </ul>
+        </div>
+        <div class="card">
+          <h3>Características</h3>
+          <ul>
+            <li>Pellets y power‑pellets con efectos temporales.</li>
+            <li>Fruta de bonus con aparición condicional.</li>
+            <li>HUD dinámico, niveles y récord persistente.</li>
+          </ul>
+        </div>
+      </div>
+    </section>
+
+    <section class="slide" data-title="Tecnologías usadas">
+      <h2 class="title">Tecnologías usadas</h2>
+      <div class="content">
+        <ul>
+          <li><strong>Python 3.10+</strong> — Lenguaje principal.</li>
+          <li><strong>Pygame</strong> — Motor 2D para ventana, render, input y loop.</li>
+          <li><strong>Windows 10/11</strong> — Entorno objetivo de ejecución.</li>
+          <li><strong>Archivo</strong> `requirements.txt` — Gestión de dependencias.</li>
+        </ul>
+      </div>
+    </section>
+
+    <section class="slide" data-title="Estructura del proyecto">
+      <h2 class="title">Estructura del proyecto</h2>
+      <div class="content grid two">
+        <div class="card">
+          <h3>Archivos</h3>
+          <ul>
+            <li><code>pacman.py</code> — Código del juego.</li>
+            <li><code>README.md</code> — Guía de uso.</li>
+            <li><code>requirements.txt</code> — Dependencias.</li>
+            <li><code>highscore.txt</code> — Se crea al jugar para el récord.</li>
+          </ul>
+        </div>
+        <div class="card">
+          <h3>Mapa</h3>
+          <ul>
+            <li>Matriz <code>LABERINTO_ORIGINAL</code> con: 0 vacío, 1 pared, 2 pellet, 3 power‑pellet.</li>
+            <li>Copias con <code>copy.deepcopy()</code> para reinicios limpios.</li>
+          </ul>
+        </div>
+      </div>
+    </section>
+
+    <section class="slide" data-title="Arquitectura del código">
+      <h2 class="title">Arquitectura del código</h2>
+      <div class="content grid two">
+        <div class="card">
+          <h3>Clases</h3>
+          <ul>
+            <li><code>Pacman</code>: movimiento alineado a grilla, snap anti‑atasco, invencible temporal, dibujo con boca animada.</li>
+            <li><code>Fantasma</code>: estados normal/asustado/comido, objetivos por modo (<code>ghost_mode</code>), dibujo con cuerpo y ojos.</li>
+            <li><code>Fruta</code>: aparición aleatoria en celdas transitables, duración y valor variable.</li>
+          </ul>
+        </div>
+        <div class="card">
+          <h3>Funciones</h3>
+          <ul>
+            <li><code>dibujar_laberinto()</code> — Render de paredes/pellets/power‑ups.</li>
+            <li><code>comer_puntos()</code> — Suma score y activa power‑up.</li>
+            <li><code>verificar_victoria()</code> — Chequea fin de nivel.</li>
+            <li><code>reiniciar_laberinto()</code> — Restaura el mapa.</li>
+            <li><code>alternar_modo_fantasmas()</code> — Alterna <code>scatter/chase</code>.</li>
+          </ul>
+        </div>
+      </div>
+    </section>
+
+    <section class="slide" data-title="Estados y bucle principal">
+      <h2 class="title">Estados y bucle principal</h2>
+      <div class="content">
+        <ul>
+          <li><strong>Estados</strong>: <code>menu</code>, <code>playing</code>, <code>paused</code>, <code>game_over</code>.</li>
+          <li><strong>Bucle</strong>: eventos, actualización (movimiento, colisiones, IA), render y HUD a 60 FPS.</li>
+          <li><strong>Persistencia</strong>: <code>highscore.txt</code> se lee al iniciar y se guarda en <code>game_over</code>.</li>
+        </ul>
+      </div>
+    </section>
+
+    <section class="slide" data-title="IA de fantasmas">
+      <h2 class="title">IA de fantasmas</h2>
+      <div class="content grid two">
+        <div class="card">
+          <h3>Modos globales</h3>
+          <ul>
+            <li><code>scatter</code>: cada fantasma busca su esquina.</li>
+            <li><code>chase</code>: persiguen a Pac‑Man (heurística por eje dominante).</li>
+            <li>Temporizador alterna automáticamente los modos.</li>
+          </ul>
+        </div>
+        <div class="card">
+          <h3>Estados por fantasma</h3>
+          <ul>
+            <li><strong>Normal</strong>: velocidad base y elección de mejor dirección válida.</li>
+            <li><strong>Asustado</strong>: más lentos y con direcciones aleatorias.</li>
+            <li><strong>Comido</strong>: vuelven a casa a mayor velocidad, solo ojos.</li>
+          </ul>
+        </div>
+      </div>
+    </section>
+
+    <section class="slide" data-title="Mecánicas de juego">
+      <h2 class="title">Mecánicas de juego</h2>
+      <div class="content grid two">
+        <div class="card">
+          <h3>Movimiento y colisiones</h3>
+          <ul>
+            <li>Alineación a grilla y cambio de dirección solo cuando está centrado.</li>
+            <li>Snap para evitar quedarse atascado en esquinas.</li>
+            <li>Teletransporte horizontal en bordes.</li>
+          </ul>
+        </div>
+        <div class="card">
+          <h3>Puntaje y extras</h3>
+          <ul>
+            <li>Pellet: +10, Power‑pellet: +50 e invencibilidad temporal.</li>
+            <li>Fruta: aparece cada 50 pellets; +100/+200/+300.</li>
+            <li>Comer fantasma asustado: +200.</li>
+          </ul>
+        </div>
+      </div>
+    </section>
+
+    <section class="slide" data-title="HUD y controles">
+      <h2 class="title">HUD y controles</h2>
+      <div class="content grid two">
+        <div class="card">
+          <h3>HUD</h3>
+          <ul>
+            <li>Score, High Score, Nivel, Modo (chase/scatter), estado de sonido.</li>
+            <li>Diseño para evitar solapamientos; nivel anclado a la derecha.</li>
+            <li>Indicador de Power‑Up con tiempo restante.</li>
+          </ul>
+        </div>
+        <div class="card">
+          <h3>Controles</h3>
+          <p>
+            <span class="kbd">↑</span><span class="kbd">↓</span><span class="kbd">←</span><span class="kbd">→</span> / <span class="kbd">W</span><span class="kbd">A</span><span class="kbd">S</span><span class="kbd">D</span> — Mover<br/>
+            <span class="kbd">Enter</span>/<span class="kbd">Espacio</span> — Empezar en menú<br/>
+            <span class="kbd">P</span> — Pausa<br/>
+            <span class="kbd">R</span> — Reinicio rápido<br/>
+            <span class="kbd">M</span> — Mute (placeholder)
+          </p>
+        </div>
+      </div>
+    </section>
+
+    <section class="slide" data-title="Cómo ejecutar">
+      <h2 class="title">Cómo ejecutar</h2>
+      <div class="content">
+        <pre><code>python -m venv C:\Users\deivi\CascadeProjects\pacman-game\.venv
+C:\Users\deivi\CascadeProjects\pacman-game\.venv\Scripts\Activate.ps1
+python -m pip install --upgrade pip
+pip install -r requirements.txt
+python pacman.py</code></pre>
+        <p class="muted">Si PowerShell bloquea el activate: <code>Set-ExecutionPolicy -Scope CurrentUser RemoteSigned</code></p>
+      </div>
+    </section>
+
+    <section class="slide" data-title="Consejos y problemas comunes">
+      <h2 class="title">Consejos y problemas comunes</h2>
+      <div class="content grid two">
+        <div class="card">
+          <h3>Consejos</h3>
+          <ul>
+            <li>Asegura foco de ventana antes de usar el teclado.</li>
+            <li>Desde el menú, también puedes empezar con una dirección.</li>
+            <li>Para girar, espera a estar centrado en un tile.</li>
+          </ul>
+        </div>
+        <div class="card">
+          <h3>Problemas</h3>
+          <ul>
+            <li class="warn">No module named pygame → instala dependencias con el venv activo.</li>
+            <li class="warn">La ventana no responde → ejecuta desde PowerShell y verifica estado <code>playing</code>.</li>
+          </ul>
+        </div>
+      </div>
+    </section>
+
+    <section class="slide" data-title="Créditos y futuro">
+      <h2 class="title">Créditos y futuro</h2>
+      <div class="content">
+        <ul>
+          <li>Basado en <code>pacman.py</code> con Pygame y assets dibujados por código.</li>
+          <li>Posibles mejoras: sonidos reales, pathfinding más avanzado, niveles extra y menú de opciones.</li>
+        </ul>
+      </div>
+    </section>
+
+    <section class="slide" data-title="Flujo principal (loop)">
+      <h2 class="title">Flujo principal del juego</h2>
+      <div class="content">
+        <div class="card" style="padding:24px">
+          <div class="mermaid">
+graph TD
+    Start[Inicio] --> Eventos[Procesa eventos]
+    Eventos --> Estado{game_state}
+    Estado -->|menu| Menu[Overlay menú]
+    Estado -->|playing| Update[Actualizar: Pacman, Fantasmas, Fruta, HUD]
+    Update --> Colisiones[Colisiones y puntuación]
+    Colisiones --> Modo[Alternar ghost_mode por timer]
+    Update --> Render[Renderizar escena]
+    Render --> Tick[clock.tick(60)]
+    Estado -->|paused| Pausa[Overlay pausa]
+    Estado -->|game_over| GO[Pantalla Game Over]
+    GO --> Persist[Guardar high score]
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="slide" data-title="Estados del juego">
+      <h2 class="title">Estados del juego</h2>
+      <div class="content grid two">
+        <div class="card">
+          <h3>State machine</h3>
+          <div class="mermaid">
+stateDiagram-v2
+    [*] --> menu
+    menu --> playing: Enter/Espacio o Flechas/WASD
+    playing --> paused: P
+    paused --> playing: P
+    playing --> game_over: vidas == 0 o victoria
+    game_over --> playing: Espacio (reiniciar)
+          </div>
+        </div>
+        <div class="card">
+          <h3>Variables clave</h3>
+          <ul>
+            <li><code>game_state</code>: controla qué se dibuja y cómo responde el input.</li>
+            <li><code>ghost_mode</code>/<code>ghost_mode_timer</code>: alterna <code>scatter</code>/<code>chase</code>.</li>
+            <li><code>score</code>, <code>high_score</code>, <code>vidas</code>, <code>nivel</code>, <code>pausa_muerte</code>.</li>
+          </ul>
+        </div>
+      </div>
+    </section>
+
+    <section class="slide" data-title="Clase Pacman (resumen)">
+      <h2 class="title">Clase <code>Pacman</code></h2>
+      <div class="content grid two">
+        <div class="card">
+          <h3>Responsabilidades</h3>
+          <ul>
+            <li>Movimiento alineado a grilla con "snap" anti‑atasco.</li>
+            <li>Gestión de dirección actual y próxima (<code>proxima_dir</code>).</li>
+            <li>Colisiones contra paredes y teletransporte horizontal.</li>
+            <li>Invencibilidad temporal por power‑up y dibujo animado.</li>
+          </ul>
+        </div>
+        <div class="card">
+<pre><code class="language-python">class Pacman:
+    def mover(self):
+        if self.proxima_dir != 0 and self.proxima_dir != self.direccion and self.alineado_grilla():
+            gx = round(self.x / CELDA) * CELDA
+            gy = round(self.y / CELDA) * CELDA
+            self.x, self.y = gx, gy
+            test_x, test_y = self.x, self.y
+            if self.proxima_dir == 1: test_y -= self.vel
+            elif self.proxima_dir == 2: test_y += self.vel
+            elif self.proxima_dir == 3: test_x -= self.vel
+            elif self.proxima_dir == 4: test_x += self.vel
+            if not self.colision_pared(test_x, test_y):
+                self.direccion = self.proxima_dir
+        # Avanza y revierte si choca; snap si casi alineado
+        ...
+</code></pre>
+        </div>
+      </div>
+    </section>
+
+    <section class="slide" data-title="Clase Fantasma (IA)">
+      <h2 class="title">Clase <code>Fantasma</code> e IA</h2>
+      <div class="content grid two">
+        <div class="card">
+          <h3>Heurística</h3>
+          <ul>
+            <li>Objetivo según <code>ghost_mode</code> y nombre (esquinas en <code>scatter</code>).</li>
+            <li>En <code>chase</code>, prioriza el eje con mayor distancia a objetivo.</li>
+            <li>Estados: <em>asustado</em> (aleatorio, lento) y <em>comido</em> (vuelve a casa rápido).</li>
+          </ul>
+        </div>
+        <div class="card">
+<pre><code class="language-python">def mover(self, pacman):
+    if self.comido:
+        # volver a casa (spawn)
+        ...
+    elif self.asustado > 0:
+        # aleatorio y más lento
+        ...
+    else:
+        objetivo = self.obtener_objetivo(pacman)
+        dx, dy = objetivo[0] - self.x, objetivo[1] - self.y
+        if abs(dx) > abs(dy):
+            preferidas = [4 if dx > 0 else 3, 2 if dy > 0 else 1]
+        else:
+            preferidas = [2 if dy > 0 else 1, 4 if dx > 0 else 3]
+        # probar alternativas válidas que no choquen
+        ...
+</code></pre>
+        </div>
+      </div>
+    </section>
+
+    <section class="slide" data-title="Funciones clave">
+      <h2 class="title">Funciones clave</h2>
+      <div class="content grid two">
+        <div class="card">
+<pre><code class="language-python">def comer_puntos(pacman, score):
+    col = int((pacman.x + CELDA // 2) // CELDA)
+    fila = int((pacman.y + CELDA // 2) // CELDA)
+    if laberinto[fila][col] == 2:
+        laberinto[fila][col] = 0
+        return score + 10, False
+    elif laberinto[fila][col] == 3:
+        laberinto[fila][col] = 0
+        return score + 50, True
+    return score, False
+</code></pre>
+        </div>
+        <div class="card">
+<pre><code class="language-python">def alternar_modo_fantasmas():
+    global ghost_mode, ghost_mode_timer
+    if ghost_mode == 'scatter':
+        ghost_mode = 'chase'
+        ghost_mode_timer = 60 * 20
+    else:
+        ghost_mode = 'scatter'
+        ghost_mode_timer = 60 * 7
+</code></pre>
+        </div>
+      </div>
+    </section>
+
+    <section class="slide" data-title="Galería: Personajes y Maze">
+      <h2 class="title">Galería: Personajes y Maze</h2>
+      <div class="content media-grid">
+        <div class="img-card"><img alt="Pac-Man" src="https://pngimg.com/uploads/pacman/pacman_PNG26.png"></div>
+        <div class="img-card"><img alt="Fantasmas" src="https://pngimg.com/uploads/pacman/pacman_PNG36.png"></div>
+        <div class="img-card"><img alt="Pac-Man abierto" src="https://pngimg.com/uploads/pacman/pacman_PNG58.png"></div>
+        <div class="img-card"><img alt="Logo Pac-Man" src="https://pngimg.com/uploads/pacman/pacman_PNG19.png"></div>
+        <div class="img-card"><img alt="Sprite fruta" src="https://pngimg.com/uploads/pacman/pacman_PNG52.png"></div>
+        <div class="img-card"><img alt="Maze estilo Pac-Man" src="https://upload.wikimedia.org/wikipedia/commons/thumb/5/59/Pacman_DIB-01.svg/1024px-Pacman_DIB-01.svg.png"></div>
+      </div>
+    </section>
+
+    <div class="footer">
+      <div class="muted" id="title">Inicio</div>
+      <div class="progress" style="flex:1; margin:0 12px;">
+        <div class="bar" id="bar"></div>
+      </div>
+      <div class="nav">
+        <button class="btn" id="prev" title="Anterior (←)">← Anterior</button>
+        <button class="btn" id="next" title="Siguiente (→)">Siguiente →</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    (function(){
+      const slides = Array.from(document.querySelectorAll('.slide'));
+      let i = 0;
+      const title = document.getElementById('title');
+      const bar = document.getElementById('bar');
+      const prev = document.getElementById('prev');
+      const next = document.getElementById('next');
+
+      // Wrap slide children in an inner container to allow scaling to fit
+      const wrappers = new Map();
+      function ensureWrapper(slide){
+        if(wrappers.has(slide)) return wrappers.get(slide);
+        const wrap = document.createElement('div');
+        wrap.className = 'slide-wrap';
+        wrap.style.transformOrigin = 'top left';
+        // move children
+        while(slide.firstChild){ wrap.appendChild(slide.firstChild); }
+        slide.appendChild(wrap);
+        wrappers.set(slide, wrap);
+        return wrap;
+      }
+      function scaleToFit(slide){
+        const wrap = ensureWrapper(slide);
+        const deck = document.getElementById('deck');
+        const footer = document.querySelector('.footer');
+        const availW = deck.clientWidth - 32; // padding margin
+        const availH = deck.clientHeight - (footer?.offsetHeight || 0) - 32;
+        // Reset scale to measure
+        wrap.style.transform = 'scale(1)';
+        // Temporarily make visible to measure
+        const wasHidden = !slide.classList.contains('active');
+        if(wasHidden){ slide.style.display = 'block'; }
+        const needW = wrap.scrollWidth;
+        const needH = wrap.scrollHeight;
+        const scale = Math.min(1, availW / Math.max(1, needW), availH / Math.max(1, needH));
+        wrap.style.transform = `scale(${scale})`;
+        // Center horizontally if scaled
+        const offsetX = Math.max(0, (availW - needW*scale)/2);
+        const offsetY = Math.max(0, (availH - needH*scale)/2);
+        wrap.style.marginLeft = offsetX + 'px';
+        wrap.style.marginTop = offsetY + 'px';
+        if(wasHidden){ slide.style.display = ''; }
+      }
+      function show(idx){
+        slides[i].classList.remove('active');
+        i = (idx + slides.length) % slides.length;
+        slides[i].classList.add('active');
+        title.textContent = slides[i].dataset.title || '';
+        bar.style.width = ((i+1)/slides.length*100).toFixed(2)+'%';
+        // Fit current slide
+        requestAnimationFrame(()=>scaleToFit(slides[i]));
+      }
+
+      prev.addEventListener('click', ()=>show(i-1));
+      next.addEventListener('click', ()=>show(i+1));
+      document.addEventListener('keydown', (e)=>{
+        if(e.key==='ArrowRight' || e.key==='PageDown' || e.key===' '){ e.preventDefault(); show(i+1); }
+        if(e.key==='ArrowLeft'  || e.key==='PageUp'   || e.key==='Backspace'){ e.preventDefault(); show(i-1); }
+      });
+
+      // Touch/swipe
+      let sx=0, sy=0;
+      document.addEventListener('touchstart', (e)=>{ if(e.touches[0]){ sx=e.touches[0].clientX; sy=e.touches[0].clientY; }});
+      document.addEventListener('touchend', (e)=>{
+        const t = e.changedTouches[0]; if(!t) return;
+        const dx = t.clientX - sx; const dy = t.clientY - sy;
+        if(Math.abs(dx) > Math.abs(dy) && Math.abs(dx) > 40){ dx<0 ? show(i+1) : show(i-1); }
+      });
+
+      // Init and on resize
+      slides[0].classList.add('active');
+      show(0);
+      window.addEventListener('resize', ()=>scaleToFit(slides[i]));
+    })();
+  </script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/highlight.min.js" integrity="sha512-q0TPlwqCk3u3dCz7d9m9gFv2ZC5P4k5p4uI2pQw4vQeQ1Gm7hVqGgN0qk4G1m3fQ3m8G4QXrH2kZr8k5y9J5yQ==" crossorigin="anonymous" referrerpolicy="no-referrer"></script>
+  <script>try{ hljs.highlightAll(); }catch(e){ }</script>
+  <script>try{ mermaid.initialize({ startOnLoad:true, theme:'dark' }); }catch(e){ }</script>
+</body>
+</html>
